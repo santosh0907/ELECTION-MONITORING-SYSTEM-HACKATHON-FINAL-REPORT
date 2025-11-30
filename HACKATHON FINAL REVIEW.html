@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Election Monitoring System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<!-- SweetAlert -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Poppins", sans-serif;
+        background: #eef2f7;
+    }
+    header {
+        background: linear-gradient(90deg, #1e3c72, #2a5298);
+        padding: 15px;
+        text-align: center;
+        color: white;
+        font-size: 28px;
+        font-weight: 600;
+    }
+    nav {
+        background: #ffffff;
+        display: flex;
+        justify-content: center;
+        padding: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        gap: 20px;
+    }
+    nav button {
+        padding: 10px 16px;
+        background: #1e3c72;
+        border: none;
+        color: white;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    nav button:hover {
+        background: #16335c;
+    }
+    section {
+        display: none;
+        padding: 20px;
+    }
+    .card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        margin: 15px auto;
+        width: 90%;
+        max-width: 600px;
+    }
+    input, select, textarea {
+        width: 100%;
+        padding: 12px;
+        margin-top: 10px;
+        border-radius: 6px;
+        border: 1px solid #aaa;
+        font-size: 16px;
+    }
+    button.submit {
+        background: #2a5298;
+        color: white;
+        padding: 12px;
+        width: 100%;
+        border: none;
+        border-radius: 6px;
+        margin-top: 15px;
+        cursor: pointer;
+        font-size: 17px;
+    }
+</style>
+</head>
+
+<body>
+
+<header>Election Monitoring & Voter Survey System</header>
+
+<nav>
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('report')">Report Issue</button>
+    <button onclick="showPage('login')">Admin / Analyst Login</button>
+</nav>
+
+<!-- HOME SECTION -->
+<section id="home" style="display:block;">
+    <div class="card">
+        <h2>📊 Election Survey 2025</h2>
+        <p>This dashboard shows real-time statistics and voter participation data.</p>
+        <div class="card" style="background:#e3f2fd;">
+            <h3>✔ Total Votes This Year: <span id="vote-count">0</span></h3>
+            <h3>✔ Reports Submitted: <span id="report-count">0</span></h3>
+            <h3>✔ Voter Turnout: <span id="turnout">0%</span></h3>
+        </div>
+
+        <canvas id="surveyChart" style="margin-top:20px;"></canvas>
+    </div>
+</section>
+
+<!-- REPORT FORM -->
+<section id="report">
+    <div class="card">
+        <h2>📝 Citizen / Observer Issue Report</h2>
+
+        <label>Your Role</label>
+        <select id="role">
+            <option value="Citizen">Citizen</option>
+            <option value="Observer">Observer</option>
+        </select>
+
+        <label>Issue Title</label>
+        <input id="title" placeholder="Example: Fake voting noticed" />
+
+        <label>Description</label>
+        <textarea id="desc" placeholder="Write a detailed description..."></textarea>
+
+        <button class="submit" onclick="submitReport()">Submit Report</button>
+    </div>
+</section>
+
+<!-- LOGIN SECTION -->
+<section id="login">
+    <div class="card">
+        <h2>🔐 Admin / Analyst Login</h2>
+
+        <label>Username</label>
+        <input id="user" placeholder="Enter username">
+
+        <label>Password</label>
+        <input id="pass" type="password" placeholder="Enter password">
+
+        <button class="submit" onclick="checkLogin()">Login</button>
+
+        <p style="margin-top:15px;font-size:14px;">
+            <b>Admin:</b> admin | 1234 <br>
+            <b>Analyst:</b> analyst | 1234
+        </p>
+    </div>
+</section>
+
+<!-- ADMIN PANEL -->
+<section id="admin">
+    <div class="card">
+        <h2>👨‍💼 Admin Dashboard</h2>
+        <div id="reportList"></div>
+    </div>
+</section>
+
+<!-- ANALYST PANEL -->
+<section id="analyst">
+    <div class="card">
+        <h2>📈 Data Analyst Dashboard</h2>
+        <canvas id="analysisChart"></canvas>
+    </div>
+</section>
+
+<script>
+// ROUTING FUNCTION
+function showPage(id) {
+    document.querySelectorAll("section").forEach(sec => sec.style.display = "none");
+    document.getElementById(id).style.display = "block";
+}
+
+// REPORT SUBMIT
+function submitReport() {
+    let role = document.getElementById("role").value;
+    let title = document.getElementById("title").value;
+    let desc = document.getElementById("desc").value;
+
+    if (!title || !desc) {
+        Swal.fire("Error", "Please fill all fields!", "error");
+        return;
+    }
+
+    let reports = JSON.parse(localStorage.getItem("reports") || "[]");
+
+    reports.push({ role, title, desc, time: new Date().toLocaleString() });
+
+    localStorage.setItem("reports", JSON.stringify(reports));
+
+    Swal.fire("Success", "Report submitted successfully!", "success");
+
+    updateDashboard();
+    document.getElementById("title").value = "";
+    document.getElementById("desc").value = "";
+}
+
+// LOGIN
+function checkLogin() {
+    let u = document.getElementById("user").value;
+    let p = document.getElementById("pass").value;
+
+    if (u === "admin" && p === "1234") {
+        Swal.fire("Welcome", "Admin Logged In!", "success");
+        showPage('admin');
+        loadAdminReports();
+    }
+    else if (u === "analyst" && p === "1234") {
+        Swal.fire("Welcome", "Analyst Logged In!", "success");
+        showPage('analyst');
+        loadAnalysisChart();
+    }
+    else {
+        Swal.fire("Error", "Invalid Credentials!", "error");
+    }
+}
+
+// ADMIN — VIEW REPORTS
+function loadAdminReports() {
+    let wrapper = document.getElementById("reportList");
+    let reports = JSON.parse(localStorage.getItem("reports") || "[]");
+
+    wrapper.innerHTML = reports.map(r => `
+        <div class="card">
+            <h3>${r.title}</h3>
+            <p><b>Role:</b> ${r.role}</p>
+            <p>${r.desc}</p>
+            <small>${r.time}</small>
+        </div>
+    `).join("");
+}
+
+// DASHBOARD METRICS + CHART
+function updateDashboard() {
+    let reports = JSON.parse(localStorage.getItem("reports") || "[]");
+    document.getElementById("report-count").innerText = reports.length;
+
+    // Dummy vote data
+    let votesThisYear = 56000;
+    let eligibleVoters = 90000;
+
+    document.getElementById("vote-count").innerText = votesThisYear;
+    document.getElementById("turnout").innerText =
+        ((votesThisYear / eligibleVoters) * 100).toFixed(2) + "%";
+
+    loadSurveyChart();
+}
+
+// HOME CHART
+function loadSurveyChart() {
+    new Chart(document.getElementById("surveyChart"), {
+        type: "pie",
+        data: {
+            labels: ["Voted", "Not Voted"],
+            datasets: [{
+                data: [56000, 34000]
+            }]
+        }
+    });
+}
+
+// ANALYST CHART
+function loadAnalysisChart() {
+    new Chart(document.getElementById("analysisChart"), {
+        type: "bar",
+        data: {
+            labels: ["Fake Voting", "Booth Capturing", "Mistake in Voter List", "Others"],
+            datasets: [{
+                label: "Reports Count",
+                data: [5, 3, 7, 4]
+            }]
+        }
+    });
+}
+
+updateDashboard();
+</script>
+
+</body>
+</html>
